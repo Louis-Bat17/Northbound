@@ -1,0 +1,14 @@
+Northbound | Vehicle audio
+
+The engine mixes original six-cylinder combustion and intake synthesis with edited layers of the following CC0 sources. The tyre samples are cut, filtered and looped from a field recording.
+
+Idle: "racing car engine sound loops" by domasx2, loop_0.wav
+https://lpc.opengameart.org/content/racing-car-engine-sound-loops
+
+Exhaust texture: "v8 engine rev.wav" by overmedium
+https://freesound.org/people/overmedium/sounds/651534/
+
+Tyre squeal and scrub: "Car peels off" by therisingorder
+https://freesound.org/people/therisingorder/sounds/271337/
+
+Source dedication: https://creativecommons.org/publicdomain/zero/1.0/

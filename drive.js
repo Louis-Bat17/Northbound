@@ -8,27 +8,28 @@ const buttons=document.querySelectorAll('[data-key]');
 const pressed=new Map();
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(2).padStart(5,'0');
 const put=(node,text)=>{if(node.textContent!==text)node.textContent=text};
-let audio,osc,gain,air,airGain,muted=false;
+let audio,motor,air,airGain,muted=false;
 function unlock(){
  if(muted)return;
  try{
  if(!audio){
   audio=new (window.AudioContext||window.webkitAudioContext)();
-  gain=audio.createGain();gain.gain.value=0;gain.connect(audio.destination);
-  osc=audio.createOscillator();osc.type='triangle';osc.connect(gain);osc.start();
+  motor=new Powertrain(audio);
   const noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
   const data=noise.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   air=audio.createBufferSource();air.buffer=noise;air.loop=true;
-  airGain=audio.createGain();airGain.gain.value=0;airGain.connect(audio.destination);
-  air.connect(airGain);air.start();
+  const wind=audio.createBiquadFilter();
+  wind.type='lowpass';wind.frequency.value=1500;wind.Q.value=.46;
+  airGain=audio.createGain();airGain.gain.value=0;
+  air.connect(wind).connect(airGain).connect(motor.out);air.start();
  }
  if(audio.state==='suspended')audio.resume().catch(()=>{});
- }catch{}
+ }catch(e){console.warn('Audio startup:',e)}
 }
-function silence(){if(gain){gain.gain.value=0;airGain.gain.value=0}}
+function silence(){if(motor)motor.stop()}
 function sound(type){
- if(!gain||muted)return;
+ if(!motor||muted)return;
  const t=audio.currentTime,g=audio.createGain();
  if(type==='pass'){
   const whoosh=audio.createBufferSource(),filter=audio.createBiquadFilter();
@@ -36,7 +37,7 @@ function sound(type){
   filter.frequency.setValueAtTime(2100,t);filter.frequency.exponentialRampToValueAtTime(240,t+.28);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.24,t+.045);
   g.gain.exponentialRampToValueAtTime(.001,t+.29);
-  whoosh.connect(filter);filter.connect(g);g.connect(audio.destination);whoosh.start();whoosh.stop(t+.3);
+  whoosh.connect(filter);filter.connect(g);g.connect(motor.out);whoosh.start();whoosh.stop(t+.3);
   return;
  }
  const src=audio.createOscillator();
@@ -44,7 +45,7 @@ function sound(type){
  src.type=tick?'sine':'sawtooth';src.frequency.value=tick?990:125;
  src.frequency.exponentialRampToValueAtTime(tick?420:30,t+(tick?.035:.28));
  g.gain.value=tick?.055:type==='rail'?.07:.19;g.gain.exponentialRampToValueAtTime(.001,t+(tick?.04:.29));
- src.connect(g);g.connect(audio.destination);src.start();src.stop(t+.31);
+ src.connect(g);g.connect(motor.out);src.start();src.stop(t+.31);
 }
 function best(){
  document.querySelectorAll('.best').forEach(el=>el.innerText=game.bestHits===9999?'':'BEST RUN\n'+game.bestHits+' HITS / '+fmt(game.bestTime));
@@ -80,7 +81,8 @@ const game=window.Northbound={
   if(mode!==1)return;
   put($('meters'),String(Math.floor(s)).padStart(4,'0'));put($('clock'),fmt(t));$('line').style.width=s/50+'%';
   put($('hits'),String(hits).padStart(2,'0'));$('hits').style.color=hits?'var(--red)':'';
-  put($('speed'),String(Math.round(v*3.6)).padStart(3,'0'));put($('gear'),String(Math.min(6,1+Math.floor(v/14))));
+  const gear=Math.min(6,1+Math.floor(v/14));
+  put($('speed'),String(Math.round(v*3.6)).padStart(3,'0'));put($('gear'),String(gear));
   put($('percent'),Math.round(nos)+'%');$('fuel').style.width=nos+'%';
   $('signals').children[0].classList.toggle('lit',blink&&dir<0);
   $('signals').children[1].classList.toggle('lit',blink&&dir>0);
@@ -88,11 +90,10 @@ const game=window.Northbound={
   put($('alert'),damage>0?'TRAFFIC HIT +1':drift?'DRIFT':chain?close:boost?'NITRO':'');
   $('alert').classList.toggle('close',!!chain&&!drift&&damage<=0);
   $('alert').classList.toggle('hit',damage>0);
-  if(gain&&!muted){
-   const now=audio.currentTime;
-   osc.frequency.setTargetAtTime(44+Math.min(13,v)*5.6+Math.max(0,v-13)%14*3.35,now,.04);
-   gain.gain.setTargetAtTime(.068+.00065*v,now,.05);
-   airGain.gain.setTargetAtTime(drift?.084:boost?.043:.00025*v,now,.04);
+  if(motor&&!muted&&!document.hidden){
+   const steer=Number(!!(game.keys&2))-Number(!!(game.keys&1));
+   motor.drive(v,gear,!!(game.keys&4),boost,drift,steer,!!(game.keys&8),t);
+   airGain.gain.setTargetAtTime(.00086*v+(boost?.136:0),audio.currentTime,.065);
   }
  }
 };
