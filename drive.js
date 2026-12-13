@@ -29,7 +29,17 @@ function unlock(){
 function silence(){if(gain){gain.gain.value=0;airGain.gain.value=0}}
 function sound(type){
  if(!gain||muted)return;
- const t=audio.currentTime,src=audio.createOscillator(),g=audio.createGain();
+ const t=audio.currentTime,g=audio.createGain();
+ if(type==='pass'){
+  const whoosh=audio.createBufferSource(),filter=audio.createBiquadFilter();
+  whoosh.buffer=air.buffer;filter.type='lowpass';
+  filter.frequency.setValueAtTime(2100,t);filter.frequency.exponentialRampToValueAtTime(240,t+.28);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.24,t+.045);
+  g.gain.exponentialRampToValueAtTime(.001,t+.29);
+  whoosh.connect(filter);filter.connect(g);g.connect(audio.destination);whoosh.start();whoosh.stop(t+.3);
+  return;
+ }
+ const src=audio.createOscillator();
  const tick=type==='tick';
  src.type=tick?'sine':'sawtooth';src.frequency.value=tick?990:125;
  src.frequency.exponentialRampToValueAtTime(tick?420:30,t+(tick?.035:.28));
@@ -42,7 +52,8 @@ function best(){
 function release(){pressed.clear();sync();silence()}
 function sync(){
  let mask=0;
- for(const key of pressed.values())mask|=key;
+ // The newest steering press wins while the other hand is releasing the old one.
+ for(const key of pressed.values())mask=(key&3)?(mask&~3)|key:mask|key;
  game.keys=mask;
  buttons.forEach(btn=>btn.classList.toggle('down',[...pressed.values()].includes(+btn.dataset.key)));
 }
@@ -53,7 +64,7 @@ const game=window.Northbound={
   try{localStorage.setItem('northbound.v1',JSON.stringify([h,t]))}catch{}
  },
  ready(){best()},
- render(mode,s,v,t,hits,passes,nos,dir,blink,boost,drift,damage,record){
+ render(mode,s,v,t,hits,passes,nos,dir,blink,boost,drift,damage,record,chain){
   const name=modes[mode];
   if(body.dataset.mode!==name){
    if(mode!==1)release();body.dataset.mode=name;
@@ -73,7 +84,9 @@ const game=window.Northbound={
   put($('percent'),Math.round(nos)+'%');$('fuel').style.width=nos+'%';
   $('signals').children[0].classList.toggle('lit',blink&&dir<0);
   $('signals').children[1].classList.toggle('lit',blink&&dir>0);
-  put($('alert'),damage>0?'TRAFFIC HIT +1':drift?'DRIFT':boost?'NITRO':'');
+  const close=chain>1?'CLOSE PASS ×'+chain:'CLOSE PASS';
+  put($('alert'),damage>0?'TRAFFIC HIT +1':drift?'DRIFT':chain?close:boost?'NITRO':'');
+  $('alert').classList.toggle('close',!!chain&&!drift&&damage<=0);
   $('alert').classList.toggle('hit',damage>0);
   if(gain&&!muted){
    const now=audio.currentTime;
@@ -113,8 +126,14 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
  if(!pressed.has(e.pointerId))return;
  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
- const next=target?+target.dataset.key:0;
- if(pressed.get(e.pointerId)!==next){pressed.set(e.pointerId,next);sync()}
+ let next=target?+target.dataset.key:0;
+ // Bridge the visual gap between the steering buttons while sliding a thumb.
+ if(!target && e.target.closest('#steer')){
+  const r=$('steer').getBoundingClientRect();
+  if(e.clientY>=r.top-14 && e.clientY<=r.bottom+14 && e.clientX>=r.left-18 && e.clientX<=r.right+18)
+   next=e.clientX<r.left+r.width/2?1:2;
+ }
+ if(pressed.get(e.pointerId)!==next){pressed.delete(e.pointerId);pressed.set(e.pointerId,next);sync()}
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,e=>{
  if(pressed.delete(e.pointerId))sync();
