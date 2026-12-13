@@ -1,14 +1,19 @@
 Northbound | Vehicle audio
 
-The engine mixes original six-cylinder combustion and intake synthesis with edited layers of the following CC0 sources. The tyre samples are cut, filtered and looped from a field recording.
+911 engine and exhaust
+"vehicle car porsche 911 revving engine motor boxer" by jerry.berumen
+https://freesound.org/people/jerry.berumen/sounds/772802/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
 
-Idle: "racing car engine sound loops" by domasx2, loop_0.wav
-https://lpc.opengameart.org/content/racing-car-engine-sound-loops
+The recording was edited into idle, acceleration and exhaust loops, a launch
+sample and a throttle-release sample. Edits include downmixing, filtering,
+pitch correction, crossfades, resampling and level adjustment. The game
+changes the pitch and mix in response to driving.
 
-Exhaust texture: "v8 engine rev.wav" by overmedium
-https://freesound.org/people/overmedium/sounds/651534/
-
-Tyre squeal and scrub: "Car peels off" by therisingorder
+Tyre squeal and scrub
+"Car peels off" by therisingorder
 https://freesound.org/people/therisingorder/sounds/271337/
-
-Source dedication: https://creativecommons.org/publicdomain/zero/1.0/
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+The tyre recording was trimmed, filtered and looped.
