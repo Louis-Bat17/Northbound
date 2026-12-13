@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08111d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Race a black coupe up 5 km of Pacific coast. Dodge traffic, drift and boost. Play with touch or keyboard.">
+<title>Northbound • Pacific Coast</title>
+<link rel="icon" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="stylesheet" href="coast.css">
+</head>
+<body data-mode="loading">
+<canvas id="canvas" tabindex="0" aria-label="Pacific Coast 3D race">This game requires WebGL 2.</canvas>
+<section id="loading">
+  <div class="route"><i></i> PACIFIC COAST &nbsp; / &nbsp; 01</div>
+  <h1>Northbound</h1><div class="track"><b id="bar"></b></div><div id="status" role="status">Loading the coast…</div>
+</section>
+<main id="menu">
+ <div class="copy">
+  <div class="route"><i></i> PACIFIC COAST &nbsp; / &nbsp; 01</div>
+  <h1>Northbound</h1>
+  <p>Drive 5 km north. Aim for zero traffic hits.</p>
+  <p class="sub">Ranked by fewest hits, then fastest time.</p>
+  <div class="desktop guide"><span><kbd>W</kbd> Accelerate</span><span><kbd>S</kbd> Brake</span><span><kbd>A D</kbd> Steer</span><span><kbd>S + A / D</kbd> Drift at speed</span><span><kbd>SPACE</kbd> NOS</span><span><kbd>L / R CLICK</kbd> Indicators</span></div>
+  <div class="touch hint">Steer with your left thumb. Hold GAS with your right.<br>Brake while turning to drift.</div>
+  <div class="action"><button class="cta" data-cmd="start">Start run <kbd class="desktop">Enter</kbd><span class="touch">››</span></button><div class="best"></div></div>
+ </div>
+</main>
+<div id="tools">
+ <button id="audio" aria-label="Toggle sound">Sound on</button>
+ <button id="full" aria-label="Toggle fullscreen">⛶</button>
+</div>
+<section id="race">
+ <div class="distance"><strong id="meters">0000</strong> / 5000 M <time id="clock"></time><div class="track"><b id="line"></b></div></div>
+ <div class="hits"><span>TRAFFIC<br>HITS</span><strong id="hits">00</strong></div>
+ <button data-cmd="pause" id="pause" aria-label="Pause">Ⅱ</button>
+ <div class="reading"><em id="gear">1</em><strong id="speed">000</strong> KM/H</div>
+ <div class="tank">NOS <span id="percent"></span><div class="track"><b id="fuel"></b></div></div>
+ <div id="alert"></div>
+ <div id="signals"><button data-cmd="left" aria-label="Left indicator">⬅</button><button data-cmd="right" aria-label="Right indicator">➡</button></div>
+ <div class="touch" id="steer"><button data-key="1" aria-label="Steer left">❮</button><button data-key="2" aria-label="Steer right">❯</button></div>
+ <div class="touch" id="pedals"><button data-key="20" class="nos">NOS</button><button data-key="8" class="brake">Brake</button><button data-key="4" class="gas">Gas</button></div>
+</section>
+<section id="dialog">
+ <div class="route"><i></i> PACIFIC COAST &nbsp; / &nbsp; 01</div>
+ <h2 id="caption"></h2>
+ <div id="summary"></div>
+ <div class="best"></div>
+ <div class="actions"><button class="cta" id="resume" data-cmd="start">Resume</button><button data-cmd="restart" id="restart">Restart</button><button data-cmd="menu">Menu</button></div>
+</section>
+<script src="index.js"></script>
+<script src="drive.js"></script>
+<script>
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2563248,"index.wasm":35376909},"focusCanvas":false,"gdextensionLibs":[]});
+const missing=Engine.getMissingFeatures({threads:false});
+const statusText=document.querySelector('#status');
+if(missing.length) statusText.textContent='Please use a browser with '+missing.join(', ')+'.';
+else engine.startGame({
+ canvas:document.querySelector('canvas'),
+ onProgress(done,total){
+  if(!total || document.body.dataset.mode!=='loading')return;
+  const n=Math.floor(100*done/total);
+  document.querySelector('#bar').style.width=n+'%';
+  statusText.textContent=n>=100?'Starting engine…':'Loading the coast  /  '+n+'%';
+ }
+}).catch(e=>{statusText.textContent='Could not load the game. Reload to try again.'; console.error(e)});
+</script>
+</body>
+</html>
+
+
