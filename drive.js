@@ -6,7 +6,7 @@ const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches||
 body.classList.toggle('mobile',touch);
 const buttons=document.querySelectorAll('[data-key]');
 const pressed=new Map();
-const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(2).padStart(5,'0');
+const fmt=t=>{const cs=Math.round(t*100);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
 const put=(node,text)=>{if(node.textContent!==text)node.textContent=text};
 let audio,motor,air,airGain,muted=false;
 function unlock(){
@@ -31,6 +31,24 @@ function silence(){if(motor)motor.stop()}
 function sound(type){
  if(!motor||muted)return;
  const t=audio.currentTime,g=audio.createGain();
+ if(type==='police'){
+  // Two quick yelps, with a quieter harmonic for small phone speakers.
+  g.connect(motor.out);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.155,t+.052);
+  g.gain.setValueAtTime(.155,t+.92);
+  g.gain.exponentialRampToValueAtTime(.0001,t+1.32);
+  for(const n of [1,2,3]){
+   const osc=audio.createOscillator(),level=audio.createGain();
+   level.gain.value=[0,1,.26,.13][n];
+   osc.frequency.setValueAtTime(645*n,t);
+   for(const [time,hz] of [[.24,1430],[.55,690],[.81,1500],[1.24,590]])
+    osc.frequency.exponentialRampToValueAtTime(hz*n,t+time);
+   osc.connect(level).connect(g);
+   osc.start(t);osc.stop(t+1.33);
+  }
+  return;
+ }
  if(type==='pass'){
   const whoosh=audio.createBufferSource(),filter=audio.createBiquadFilter();
   whoosh.buffer=air.buffer;filter.type='lowpass';
@@ -48,7 +66,7 @@ function sound(type){
  src.connect(g);g.connect(motor.out);src.start();src.stop(t+.31);
 }
 function best(){
- document.querySelectorAll('.best').forEach(el=>el.innerText=game.bestHits===9999?'':'BEST RUN\n'+game.bestHits+' HITS / '+fmt(game.bestTime));
+ document.querySelectorAll('.best').forEach(el=>el.innerText=game.bestScore===-999999?'':'BEST RUN\n'+game.bestScore+' PTS / '+fmt(game.bestTime));
 }
 function release(){pressed.clear();sync();silence()}
 function sync(){
@@ -59,26 +77,42 @@ function sync(){
  buttons.forEach(btn=>btn.classList.toggle('down',[...pressed.values()].includes(+btn.dataset.key)));
 }
 const game=window.Northbound={
- bestHits:9999,bestTime:0,keys:0,cmd:'',sound,
+ bestScore:-999999,bestTime:0,keys:0,cmd:'',sound,
  save(h,t){
-  this.bestHits=h;this.bestTime=t;best();
-  try{localStorage.setItem('northbound.v1',JSON.stringify([h,t]))}catch{}
+  this.bestScore=h;this.bestTime=t;best();
+  try{localStorage.setItem('northbound.solana.v1',JSON.stringify([h,t]))}catch{}
+ },
+ course(raw){
+  const [path,shore]=JSON.parse(raw);
+  this.path=path;
+  const route='M'+path.join('L')+'Z';
+  $('shore').setAttribute('d','M'+shore.join('L')+'Z');
+  for(const id of ['circuit','covered'])$(id).setAttribute('d',route);
  },
  ready(){best()},
- render(mode,s,v,t,hits,passes,nos,dir,blink,boost,drift,damage,record,chain){
+ render(mode,s,v,t,hits,passes,nos,dir,blink,boost,drift,damage,record,chain,score,policeHits,police){
   const name=modes[mode];
   if(body.dataset.mode!==name){
    if(mode!==1)release();body.dataset.mode=name;
    if(mode===2||mode===3){
-    $('caption').textContent=mode===2?'Paused':'Finish';
+    $('caption').textContent=mode===2?'Paused':'Lap complete';
     $('resume').textContent=mode===2?'Resume':'Race again';
     $('restart').hidden=mode===3;
     $('summary').innerHTML=mode===2?
      (body.classList.contains('mobile')?'Hold GAS to accelerate. Steer with the chevrons.<br>Brake and steer above 47 km/h to drift.<br>Tap the small arrows to signal. Hold NOS to boost.':'W A S D to drive. Brake and steer above 47 km/h to drift.<br>Space for NOS. Left or right click to signal.') :
-     '<strong>'+(record?'NEW BEST · ':'')+hits+' HITS</strong>'+passes+' clean passes &nbsp; / &nbsp; '+fmt(t);
+     '<strong>'+(record?'NEW BEST · ':'')+score.toLocaleString('en-US')+' PTS</strong>'+fmt(t)+' &nbsp; / &nbsp; '+passes+' clean passes<br>'+hits+' total hits &nbsp; / &nbsp; '+policeHits+' police hits';
    }
   }
   if(mode!==1)return;
+  const step=s/5000*this.path.length,idx=Math.floor(step);
+  const a=this.path[idx%this.path.length],b=this.path[(idx+1)%this.path.length];
+  $('driver').setAttribute('cx',a[0]+(b[0]-a[0])*(step-idx));
+  $('driver').setAttribute('cy',a[1]+(b[1]-a[1])*(step-idx));
+  $('covered').setAttribute('stroke-dasharray',Math.floor(s)+' 5001');
+  if(this.lastScore!==score){
+   this.lastScore=score;
+   put($('points'),score.toLocaleString('en-US'));
+  }
   put($('meters'),String(Math.floor(s)).padStart(4,'0'));put($('clock'),fmt(t));$('line').style.width=s/50+'%';
   put($('hits'),String(hits).padStart(2,'0'));$('hits').style.color=hits?'var(--red)':'';
   const gear=Math.min(6,1+Math.floor(v/14));
@@ -87,7 +121,7 @@ const game=window.Northbound={
   $('signals').children[0].classList.toggle('lit',blink&&dir<0);
   $('signals').children[1].classList.toggle('lit',blink&&dir>0);
   const close=chain>1?'CLOSE PASS ×'+chain:'CLOSE PASS';
-  put($('alert'),damage>0?'TRAFFIC HIT +1':drift?'DRIFT':chain?close:boost?'NITRO':'');
+  put($('alert'),damage>0?(police?'POLICE HIT  −500':'TRAFFIC HIT  −100'):drift?'DRIFT':chain?close:boost?'NITRO':'');
   $('alert').classList.toggle('close',!!chain&&!drift&&damage<=0);
   $('alert').classList.toggle('hit',damage>0);
   if(motor&&!muted&&!document.hidden){
@@ -98,8 +132,8 @@ const game=window.Northbound={
  }
 };
 try{
- const [h,t]=JSON.parse(localStorage.getItem('northbound.v1'));
- if(Number.isInteger(h)&&h>=0&&Number.isFinite(t)&&t>0){game.bestHits=h;game.bestTime=t}
+ const [h,t]=JSON.parse(localStorage.getItem('northbound.solana.v1'));
+ if(Number.isInteger(h)&&Number.isFinite(t)&&t>0){game.bestScore=h;game.bestTime=t}
 }catch{}
 const racing=()=>body.dataset.mode==='race';
 function action(cmd){
@@ -157,4 +191,3 @@ window.addEventListener('keydown',e=>{
  else if(e.code==='KeyM')$('audio').click();
 });
 window.addEventListener('keyup',e=>{if(pressed.delete(e.code))sync()});
-
