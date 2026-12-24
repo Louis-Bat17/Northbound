@@ -9,7 +9,7 @@
 <title>Northbound • Solana Key</title>
 <link rel="icon" href="index.icon.png">
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
-<link rel="stylesheet" href="coast.css?v=4">
+<link rel="stylesheet" href="coast.css?v=7">
 </head>
 <body data-mode="loading">
 <canvas id="canvas" tabindex="0" aria-label="Solana Key 3D race">This game requires WebGL 2.</canvas>
@@ -36,6 +36,10 @@
 <section id="race">
  <div class="distance"><strong id="meters">0000</strong> / 5000 M <time id="clock"></time><div class="track"><b id="line"></b></div></div>
  <div id="lap">LAP &nbsp; 1 / 1</div>
+ <div id="turnCue" hidden>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 28V19Q6 10 15 10H27M20 3L27 10L20 17" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></svg>
+  <span><small id="turnLabel"></small><b id="turnDist"></b></span>
+ </div>
  <div class="points"><b id="points">5,000</b> PTS</div>
  <svg id="course" viewBox="0 0 680 664" aria-label="Solana Key circuit">
   <path id="shore" fill="#052a3ac4" stroke="#fffcf7" stroke-width="10" stroke-linejoin="round"/>
@@ -62,9 +66,9 @@
 </section>
 <script src="index.js"></script>
 <script src="sound.js?v=5"></script>
-<script src="drive.js?v=4"></script>
+<script src="drive.js?v=7"></script>
 <script>
-const config={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2573920,"index.wasm":35376909},"focusCanvas":false,"gdextensionLibs":[]};
+const config={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1714992,"index.wasm":35376909},"focusCanvas":false,"gdextensionLibs":[]};
 config.mainPack='index.pck?v='+config.fileSizes['index.pck'];
 config.fileSizes[config.mainPack]=config.fileSizes['index.pck'];
 const engine=new Engine(config);

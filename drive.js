@@ -76,6 +76,23 @@ function sync(){
  game.keys=mask;
  buttons.forEach(btn=>btn.classList.toggle('down',[...pressed.values()].includes(+btn.dataset.key)));
 }
+// The map and warnings use the same distances as the painted kerbs.
+function turnCue(turns,s,speed){
+ const next=turns.find(([enter,exit])=>s<Math.min(enter+48,exit));
+ const cue=$('turnCue');
+ if(!next||next[0]-s>Math.max(155,speed*3.6)){
+  if(!cue.hidden)cue.hidden=true;
+  return;
+ }
+ const [enter,,angle]=next;
+ const left=angle<0;
+ const remaining=Math.max(0,Math.ceil((enter-s)/5)*5);
+ cue.hidden=false;
+ cue.classList.toggle('left',left);
+ cue.classList.toggle('soon',remaining<=Math.max(35,speed*1.2));
+ put($('turnLabel'),(Math.abs(angle)>30?'SHARP ':'')+(left?'LEFT':'RIGHT'));
+ put($('turnDist'),remaining?remaining+' M':'NOW');
+}
 const game=window.Northbound={
  bestScore:-999999,bestTime:0,keys:0,cmd:'',sound,
  save(h,t){
@@ -83,7 +100,8 @@ const game=window.Northbound={
   try{localStorage.setItem('northbound.solana.v1',JSON.stringify([h,t]))}catch{}
  },
  course(raw){
-  const [path,shore]=JSON.parse(raw);
+  const [path,shore,turns]=JSON.parse(raw);
+  this.turns=turns;
   this.path=path;
   const route='M'+path.join('L')+'Z';
   $('shore').setAttribute('d','M'+shore.join('L')+'Z');
@@ -104,6 +122,7 @@ const game=window.Northbound={
    }
   }
   if(mode!==1)return;
+  turnCue(this.turns,s,v);
   const step=s/5000*this.path.length,idx=Math.floor(step);
   const a=this.path[idx%this.path.length],b=this.path[(idx+1)%this.path.length];
   $('driver').setAttribute('cx',a[0]+(b[0]-a[0])*(step-idx));
@@ -124,6 +143,7 @@ const game=window.Northbound={
   put($('alert'),damage>0?(police?'POLICE HIT  −500':'TRAFFIC HIT  −100'):drift?'DRIFT':chain?close:boost?'NITRO':'');
   $('alert').classList.toggle('close',!!chain&&!drift&&damage<=0);
   $('alert').classList.toggle('hit',damage>0);
+  $('race').classList.toggle('impact',damage>.86);
   if(motor&&!muted&&!document.hidden){
    const steer=Number(!!(game.keys&2))-Number(!!(game.keys&1));
    motor.drive(v,gear,!!(game.keys&4),boost,drift,steer,!!(game.keys&8),t);

@@ -113,3 +113,18 @@ h2{margin:.07em;font-size:min(12vw,12vh)}
  #lap{top:calc(var(--top) + 35px);left:47%;font-size:10px}
  #alert{font-size:clamp(10px,2.9vw,16px)}
 }
+
+#race.impact:before{content:'';position:absolute;inset:0;pointer-events:none;animation:impact .25s ease-out both}
+@keyframes impact{from{box-shadow:inset 0 0 8vmin 1vmin #ff5b23a6}to{box-shadow:inset 0 0 3vmin 0 #ff5b2300}}
+@media(prefers-reduced-motion:reduce){#race.impact:before{display:none}}
+#turnCue{top:calc(var(--top) + 58px);left:var(--edge);display:flex;align-items:center;gap:.65em;background:#051526e8;border-left:4px solid currentColor;padding:.58em .98em .58em .65em;color:var(--cyan);font-size:clamp(11px,1.08vw,17px);border-radius:0 6px 6px 0}
+#turnCue[hidden]{display:none}
+#turnCue svg{width:2.32em;height:2.32em}
+#turnCue.left svg{transform:scaleX(-1)}
+#turnCue.soon{color:#ffbc48}
+#turnCue small{display:block;font-weight:900;letter-spacing:.09em;font-size:.85em}
+#turnDist{font:400 1.48em/1.12 Anton,Impact,sans-serif;color:white;letter-spacing:.04em}
+@media(max-height:520px),(max-width:520px){
+ #turnCue{font-size:10px;top:calc(var(--top) + 51px);padding:.48em .68em .48em .42em;gap:.45em;border-left-width:3px}
+ #turnCue svg{width:1.9em;height:1.9em}
+}
